@@ -719,6 +719,63 @@ class DetoolsTest(unittest.TestCase):
             str(cm.exception),
             "Expected patch type 1, but got 0.")
 
+    def make_in_place_patch(self,
+                            memory_size,
+                            segment_size,
+                            shift_size,
+                            from_size,
+                            to_size):
+        # Header byte: patch type in-place(1), compression none(0).
+        header = b'\x10'
+
+        return (header
+                + pack_size(memory_size)
+                + pack_size(segment_size)
+                + pack_size(shift_size)
+                + pack_size(from_size)
+                + pack_size(to_size))
+
+    def test_apply_patch_in_place_zero_segment_size(self):
+        # A corrupt in-place patch with segment size zero must raise
+        # detools.Error, not a bare ValueError from range().
+        patch = self.make_in_place_patch(
+            memory_size=3000,
+            segment_size=0,
+            shift_size=0,
+            from_size=2780,
+            to_size=2780)
+
+        with self.assertRaises(detools.Error) as cm:
+            detools.apply_patch_in_place(BytesIO(3000 * b'\x00'), BytesIO(patch))
+
+        self.assertEqual(str(cm.exception), "Corrupt in-place patch header.")
+
+    def test_patch_info_in_place_zero_segment_size(self):
+        patch = self.make_in_place_patch(
+            memory_size=3000,
+            segment_size=0,
+            shift_size=0,
+            from_size=2780,
+            to_size=2780)
+
+        with self.assertRaises(detools.Error) as cm:
+            detools.patch_info(BytesIO(patch))
+
+        self.assertEqual(str(cm.exception), "Corrupt in-place patch header.")
+
+    def test_apply_patch_in_place_shift_size_too_big(self):
+        patch = self.make_in_place_patch(
+            memory_size=3000,
+            segment_size=500,
+            shift_size=3500,
+            from_size=2780,
+            to_size=2780)
+
+        with self.assertRaises(detools.Error) as cm:
+            detools.apply_patch_in_place(BytesIO(3000 * b'\x00'), BytesIO(patch))
+
+        self.assertEqual(str(cm.exception), "Corrupt in-place patch header.")
+
     def test_apply_patch_in_place_foo_memory_size_missing(self):
         with self.assertRaises(detools.Error) as cm:
             detools.apply_patch_in_place_filenames(
