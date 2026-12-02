@@ -212,6 +212,13 @@ def read_header_in_place(fpatch):
     from_size = unpack_size(fpatch)
     to_size = unpack_size(fpatch)
 
+    if (segment_size == 0
+            or memory_size % segment_size != 0
+            or shift_size % segment_size != 0
+            or shift_size > memory_size
+            or to_size > memory_size):
+        raise Error('Corrupt in-place patch header.')
+
     return compression, memory_size, segment_size, shift_size, from_size, to_size
 
 
