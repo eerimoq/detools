@@ -30,6 +30,7 @@
  * OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+#include <limits.h>
 #include <stdlib.h>
 #include "detools.h"
 
@@ -1292,6 +1293,11 @@ static int process_adjustment(struct detools_apply_patch_t *self_p)
 
     if (res != 0) {
         return (res);
+    }
+
+    if (((offset > 0) && (self_p->from_offset > (INT_MAX - offset)))
+        || ((offset < 0) && (self_p->from_offset < (INT_MIN - offset)))) {
+        return (-DETOOLS_CORRUPT_PATCH_OVERFLOW);
     }
 
     res = self_p->from_seek(self_p->arg_p, offset);

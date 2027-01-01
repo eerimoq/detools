@@ -552,6 +552,13 @@ TEST(apply_patch_foo)
                        "../../tests/files/foo/new");
 }
 
+TEST(apply_patch_from_offset_overflow)
+{
+    assert_apply_patch_error("../../tests/files/foo/old",
+                             "../../tests/files/foo/from-offset-overflow.patch",
+                             -DETOOLS_CORRUPT_PATCH_OVERFLOW);
+}
+
 TEST(apply_patch_foo_backwards)
 {
     assert_apply_patch("../../tests/files/foo/new",
